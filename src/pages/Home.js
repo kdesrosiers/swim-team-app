@@ -1,12 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './Home.css';
 
 export default function Home() {
+  const { team, can } = useAuth();
   return (
     <div className="home-page">
       <div className="home-hero">
-        <h1>Welcome to Swim Team App 🏊</h1>
+        <h1>Welcome to {team?.name || 'Swim Team App'} 🏊</h1>
         <p>
           A modern platform for managing swim team practices, rosters, and training programs.
           Build, save, and export practice plans with ease.
@@ -44,11 +46,13 @@ export default function Home() {
 
       <div className="home-cta">
         <h2>Ready to get started?</h2>
-        <p>Build your first practice or explore your library</p>
+        <p>{can('editPractices') ? 'Build your first practice or explore your library' : "Explore your team's practice library"}</p>
         <div className="cta-buttons">
-          <Link to="/home/builder" className="btn btn-primary">
-            Create Practice
-          </Link>
+          {can('editPractices') && (
+            <Link to="/home/builder" className="btn btn-primary">
+              Create Practice
+            </Link>
+          )}
           <Link to="/home/practices" className="btn btn-secondary">
             View Library
           </Link>

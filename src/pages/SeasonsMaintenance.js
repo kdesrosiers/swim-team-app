@@ -5,9 +5,7 @@ import toast from "react-hot-toast";
 import "./ConfigMaintenance.css";
 import { getSeasons, updateSeasons } from "../api/seasons";
 import { getConfig } from "../api/config";
-
-const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const POOL_OPTIONS = ["SCY", "SCM", "LCM"];
+import SeasonScheduleGrid from "../components/SeasonScheduleGrid";
 
 function SeasonsMaintenance() {
   const navigate = useNavigate();
@@ -39,7 +37,8 @@ function SeasonsMaintenance() {
     if (!config) return;
     try {
       setSaving(true);
-      await updateSeasons(config);
+      // Server assigns ids to new seasons — keep its copy so re-saving updates in place
+      setConfig(await updateSeasons(config));
       toast.success("Seasons configuration saved successfully!");
     } catch (e) {
       console.error("Failed to save seasons", e);
@@ -77,28 +76,6 @@ function SeasonsMaintenance() {
     setConfig({ ...config, seasons: newSeasons });
   }
 
-  function updateSeasonRosterPool(seasonIdx, roster, pool) {
-    const newSeasons = [...config.seasons];
-    const season = { ...newSeasons[seasonIdx] };
-    season.schedule = {
-      ...season.schedule,
-      [roster]: { ...season.schedule?.[roster], pool },
-    };
-    newSeasons[seasonIdx] = season;
-    setConfig({ ...config, seasons: newSeasons });
-  }
-
-  function updateSeasonScheduleDay(seasonIdx, roster, day, value) {
-    const newSeasons = [...config.seasons];
-    const season = { ...newSeasons[seasonIdx] };
-    season.schedule = {
-      ...season.schedule,
-      [roster]: { ...season.schedule?.[roster], [day]: value },
-    };
-    newSeasons[seasonIdx] = season;
-    setConfig({ ...config, seasons: newSeasons });
-  }
-
   if (loading) {
     return (
       <div className="config-container">
@@ -127,7 +104,7 @@ function SeasonsMaintenance() {
     <div className="config-container">
       <div className="config-header">
         <div className="config-header-left">
-          <button className="back-btn" onClick={() => navigate("/config")}>
+          <button className="back-btn" onClick={() => navigate("/home/config")}>
             ← Back
           </button>
           <h1>Seasons Management</h1>
@@ -216,50 +193,11 @@ function SeasonsMaintenance() {
                     <p className="season-schedule-hint">
                       Set practice start times and pool type per group. The practice builder will use these when the practice date falls within this season.
                     </p>
-                    <div className="season-schedule-table">
-                      {/* Header row */}
-                      <div className="season-schedule-row season-schedule-row--header">
-                        <div className="season-schedule-cell season-schedule-cell--roster">Group</div>
-                        <div className="season-schedule-cell season-schedule-cell--pool">Pool</div>
-                        {DOW.map(day => (
-                          <div key={day} className="season-schedule-cell season-schedule-cell--day">{day}</div>
-                        ))}
-                      </div>
-                      {/* One row per roster */}
-                      {rosters.map(roster => {
-                        const rSched = season.schedule?.[roster] || {};
-                        return (
-                          <div key={roster} className="season-schedule-row">
-                            <div className="season-schedule-cell season-schedule-cell--roster">
-                              <span className="roster-label">{roster}</span>
-                            </div>
-                            <div className="season-schedule-cell season-schedule-cell--pool">
-                              <select
-                                className="pool-select-sm"
-                                value={rSched.pool || ""}
-                                onChange={(e) => updateSeasonRosterPool(idx, roster, e.target.value)}
-                              >
-                                <option value="">--</option>
-                                {POOL_OPTIONS.map(p => (
-                                  <option key={p} value={p}>{p}</option>
-                                ))}
-                              </select>
-                            </div>
-                            {DOW.map(day => (
-                              <div key={day} className="season-schedule-cell season-schedule-cell--day">
-                                <input
-                                  type="text"
-                                  className="time-input-sm"
-                                  placeholder="OFF"
-                                  value={rSched[day] || ""}
-                                  onChange={(e) => updateSeasonScheduleDay(idx, roster, day, e.target.value)}
-                                />
-                              </div>
-                            ))}
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <SeasonScheduleGrid
+                      rosters={rosters}
+                      schedule={season.schedule || {}}
+                      onChange={(schedule) => updateSeason(idx, "schedule", schedule)}
+                    />
                   </div>
                 )}
               </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 import { listPractices, toggleFavorite, exportPracticeDocx } from "../api/practices";
 import { parseYardage } from "../utils/yardageParser";
@@ -13,13 +14,14 @@ import { requestDriveToken, uploadDocxToDrive } from "../lib/googleDrive";
 import ExportDropdownButton from "../components/ExportDropdownButton";
 import "./PracticeLibrary.css";
 
-const FALLBACK_ROSTERS = ["Gold/Platinum", "Gold", "Platinum", "Silver", "Bronze", "White", "Blue", "Yellow"];
-
 export default function PracticeLibrary() {
   const navigate = useNavigate();
+  const { can } = useAuth();
+  const canEdit = can("editPractices");
 
-  // Config-driven rosters
-  const [rosters, setRosters] = useState(FALLBACK_ROSTERS);
+  // Rosters come from the team's roster groups
+  const [rosters, setRosters] = useState([]);
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [practiceSchedule, setPracticeSchedule] = useState(null);
 
   // Seasons
@@ -27,7 +29,7 @@ export default function PracticeLibrary() {
   const [selectedSeason, setSelectedSeason] = useState("all");
 
   // UI state
-  const [roster, setRoster] = useState(FALLBACK_ROSTERS[0]);
+  const [roster, setRoster] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState([]);
@@ -42,20 +44,21 @@ export default function PracticeLibrary() {
     (async () => {
       try {
         const cfg = await getConfig(); // { rosters, defaultRoster, practiceSchedule, ... }
-        const cfgRosters = Array.isArray(cfg?.rosters) && cfg.rosters.length ? cfg.rosters : FALLBACK_ROSTERS;
+        const cfgRosters = Array.isArray(cfg?.rosters) ? cfg.rosters : [];
         const cfgDefault = cfg?.defaultRoster && cfgRosters.includes(cfg.defaultRoster)
           ? cfg.defaultRoster
-          : cfgRosters[0];
+          : cfgRosters[0] || "";
 
         setRosters(cfgRosters);
         setPracticeSchedule(cfg?.practiceSchedule || null);
 
         // initialize selected roster from config
         setRoster(cfgDefault);
-      } catch {
-        // fall back silently
-        setRosters(FALLBACK_ROSTERS);
-        setRoster(FALLBACK_ROSTERS[0]);
+      } catch (e) {
+        console.error("Failed to load config", e);
+        toast.error("Failed to load team roster groups");
+      } finally {
+        setConfigLoaded(true);
       }
 
       // Load seasons
@@ -384,12 +387,16 @@ export default function PracticeLibrary() {
         <div className="practice-preview-area">
           {selected && (
             <div className="practice-actions">
-              <button className="btn-edit" onClick={handleEdit}>
-                ✏️ Edit
-              </button>
-              <button className="btn-template" onClick={handleUseTemplate}>
-                📋 Use Template
-              </button>
+              {canEdit && (
+                <>
+                  <button className="btn-edit" onClick={handleEdit}>
+                    ✏️ Edit
+                  </button>
+                  <button className="btn-template" onClick={handleUseTemplate}>
+                    📋 Use Template
+                  </button>
+                </>
+              )}
               <ExportDropdownButton
                 label="Export"
                 icon="⬇️"
@@ -404,13 +411,23 @@ export default function PracticeLibrary() {
             {selected ? (
               <>
                 <PracticePreview practice={selected} startTime={startTime} />
-                <NotesEditor practice={selected} onUpdate={handleNotesUpdate} />
+                <NotesEditor practice={selected} onUpdate={handleNotesUpdate} readOnly={!canEdit} />
               </>
             ) : rows.length === 0 && !loading && roster ? (
               <div className="practice-empty-state">
                 <div className="practice-empty-icon">📋</div>
                 <div className="practice-empty-title">No practices found</div>
                 <div className="practice-empty-text">Try adjusting your filters or search query</div>
+              </div>
+            ) : configLoaded && rosters.length === 0 ? (
+              <div className="practice-empty-state">
+                <div className="practice-empty-icon">👥</div>
+                <div className="practice-empty-title">No roster groups yet</div>
+                <div className="practice-empty-text">
+                  {can("manageTeam")
+                    ? <Link to="/home/config/rosters">Set up your team's roster groups</Link>
+                    : "Your head coach hasn't added roster groups yet."}
+                </div>
               </div>
             ) : !roster ? (
               <div className="practice-empty-state">

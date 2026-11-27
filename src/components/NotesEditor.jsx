@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { updatePractice } from "../api/practices";
 import "./NotesEditor.css";
 
-export default function NotesEditor({ practice, onUpdate }) {
+export default function NotesEditor({ practice, onUpdate, readOnly = false }) {
   const [notes, setNotes] = useState(practice?.notes || "");
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -52,7 +52,7 @@ export default function NotesEditor({ practice, onUpdate }) {
     <div className="notes-editor">
       <div className="notes-header">
         <h3 className="notes-title">Post-Practice Notes</h3>
-        {!isEditing && (
+        {!isEditing && !readOnly && (
           <button
             className="notes-edit-btn"
             onClick={() => setIsEditing(true)}
@@ -106,7 +106,7 @@ export default function NotesEditor({ practice, onUpdate }) {
             </div>
           ) : (
             <div className="notes-empty">
-              No notes yet. Click Edit to add post-practice notes.
+              {readOnly ? "No notes yet." : "No notes yet. Click Edit to add post-practice notes."}
             </div>
           )}
         </div>

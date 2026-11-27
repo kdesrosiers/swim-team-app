@@ -1,90 +1,71 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import ThemeSettings from './ThemeSettings';
 import FeedbackButton from './FeedbackButton';
 import './Layout.css';
 
 export default function Layout() {
   const { setIsSettingsOpen } = useTheme();
+  const { user, team, can, logout } = useAuth();
   const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    // Check if user is admin
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setIsAdmin(user.isAdmin || false);
-      } catch (e) {
-        console.error("Failed to parse user data:", e);
-        setIsAdmin(false);
-      }
-    }
-  }, []);
+  const isAdmin = !!user?.isAdmin;
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    logout();
     navigate("/login");
   };
+
+  const linkClass = ({ isActive }) => isActive ? 'nav-link active' : 'nav-link';
 
   return (
     <div>
       <header className="site-header">
-        <div className="brand">Swim Team App</div>
+        <div className="brand">
+          Swim Team App
+          {team && (
+            <span className="brand-team" title={team.name}>
+              {team.abbreviation || team.name}
+            </span>
+          )}
+        </div>
         <nav className="nav">
-          <NavLink
-            to="/home"
-            end
-            className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-          >
+          <NavLink to="/home" end className={linkClass}>
             Home
           </NavLink>
-          <NavLink
-            to="/home/builder"
-            className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-          >
-            Practice Builder
-          </NavLink>
-          <NavLink
-            to="/home/practices"
-            className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-          >
+          {can('editPractices') && (
+            <NavLink to="/home/builder" className={linkClass}>
+              Practice Builder
+            </NavLink>
+          )}
+          <NavLink to="/home/practices" className={linkClass}>
             Practice Library
           </NavLink>
-          {isAdmin && (
-            <NavLink
-              to="/home/swimmers"
-              className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-            >
+          {/* Swimmers is still admin-gated while the feature is in progress */}
+          {isAdmin && can('manageSwimmers') && (
+            <NavLink to="/home/swimmers" className={linkClass}>
               Swimmers
             </NavLink>
           )}
           {isAdmin && (
-            <NavLink
-              to="/home/feedback"
-              className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-            >
+            <NavLink to="/home/feedback" className={linkClass}>
               Feedback
             </NavLink>
           )}
-          <NavLink
-            to="/home/coaches"
-            className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-          >
-            Coaches Tools
-          </NavLink>
-          <NavLink
-            to="/home/config"
-            className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
-          >
-            Configuration
-          </NavLink>
+          {can('coachTools') && (
+            <NavLink to="/home/coaches" className={linkClass}>
+              Coaches Tools
+            </NavLink>
+          )}
+          {can('manageTeam') && (
+            <NavLink to="/home/config" className={linkClass}>
+              Configuration
+            </NavLink>
+          )}
           <NavLink
             to="/home/settings"
-            className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
+            className={linkClass}
             title="User Settings"
           >
             ⚙️ Settings

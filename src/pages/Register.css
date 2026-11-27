@@ -136,6 +136,12 @@
   margin: 0;
 }
 
+.register-footer .register-footer-note {
+  margin-top: var(--space-sm);
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
 .register-footer a {
   color: var(--primary);
   text-decoration: none;

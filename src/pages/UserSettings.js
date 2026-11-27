@@ -1,30 +1,16 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { put } from "../api/client";
+import { updateMe, ROLE_LABELS } from "../api/team";
+import { useAuth } from "../context/AuthContext";
 import "./UserSettings.css";
 
 export default function UserSettings() {
-  const [user, setUser] = useState(null);
+  const { user, setSession } = useAuth();
   const [formData, setFormData] = useState({
-    exportDirectory: "",
+    exportDirectory: user?.exportDirectory || "",
   });
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const userData = JSON.parse(userStr);
-        setUser(userData);
-        setFormData({
-          exportDirectory: userData.exportDirectory || "",
-        });
-      } catch (e) {
-        console.error("Failed to parse user data:", e);
-        toast.error("Failed to load user data");
-      }
-    }
-  }, []);
 
   const handleChange = (e) => {
     setFormData({
@@ -44,14 +30,10 @@ export default function UserSettings() {
     setSaving(true);
 
     try {
-      const response = await put(`/api/users/${user._id}`, {
+      const updatedUser = await updateMe({
         exportDirectory: formData.exportDirectory,
       });
-
-      // Update localStorage with the updated user data
-      const updatedUser = { ...user, ...response };
-      localStorage.setItem("user", JSON.stringify(updatedUser));
-      setUser(updatedUser);
+      setSession({ user: updatedUser });
 
       toast.success("Settings saved successfully!");
     } catch (error) {
@@ -87,13 +69,22 @@ export default function UserSettings() {
                 <label>Username</label>
                 <p>{user.username}</p>
               </div>
-              {user.swimTeam && user.swimTeam.name && (
+              {user.team && (
                 <div className="info-item">
                   <label>Team</label>
-                  <p>{user.swimTeam.name}</p>
+                  <p>{user.team.name}</p>
+                </div>
+              )}
+              {user.role && (
+                <div className="info-item">
+                  <label>Role</label>
+                  <p>{ROLE_LABELS[user.role] || user.role}</p>
                 </div>
               )}
             </div>
+            <p className="settings-link">
+              <Link to="/change-password">Change password</Link>
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="settings-form">

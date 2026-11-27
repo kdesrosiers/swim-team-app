@@ -2,22 +2,24 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { post } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import "./Register.css";
 
+// Registering always creates a new team with this user as head coach.
+// Coaches join an existing team when their head coach creates their account.
 export default function Register() {
   const navigate = useNavigate();
+  const { setSession } = useAuth();
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
-    address: "",
     username: "",
     password: "",
     confirmPassword: "",
     teamName: "",
     teamAbbreviation: "",
-    exportDirectory: "",
   });
   const [loading, setLoading] = useState(false);
 
@@ -51,6 +53,8 @@ export default function Register() {
         email: formData.email,
         username: formData.username,
         password: formData.password,
+        teamName: formData.teamName,
+        teamAbbreviation: formData.teamAbbreviation || "",
       };
 
       // Add phone if provided
@@ -58,32 +62,13 @@ export default function Register() {
         requestBody.phone = formData.phone;
       }
 
-      // Add address if provided
-      if (formData.address) {
-        requestBody.address = formData.address;
-      }
-
-      // Add swim team if provided
-      if (formData.teamName) {
-        requestBody.swimTeam = {
-          name: formData.teamName,
-          abbreviation: formData.teamAbbreviation || "",
-        };
-      }
-
-      // Add export directory if provided
-      if (formData.exportDirectory) {
-        requestBody.exportDirectory = formData.exportDirectory;
-      }
-
       const data = await post("/api/auth/register", requestBody);
 
       // Store token and user info
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      setSession(data);
 
-      toast.success(`Welcome, ${data.user.firstName}!`);
-      navigate("/home");
+      toast.success(`Welcome, ${data.user.firstName}! Let's set up your team.`);
+      navigate("/setup");
     } catch (error) {
       console.error("Registration error:", error);
       toast.error(error.message || "Registration failed. Please try again.");
@@ -97,11 +82,44 @@ export default function Register() {
       <div className="register-container">
         <div className="register-card">
           <div className="register-header">
-            <h1>Create Account</h1>
-            <p>Join Swim Team App today</p>
+            <h1>Create Your Team</h1>
+            <p>Set up a new team — you'll be its head coach</p>
           </div>
 
           <form onSubmit={handleSubmit} className="register-form">
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="teamName">Team Name *</label>
+                <input
+                  type="text"
+                  id="teamName"
+                  name="teamName"
+                  value={formData.teamName}
+                  onChange={handleChange}
+                  required
+                  placeholder="e.g., Ocean Waves SC"
+                  maxLength="200"
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="teamAbbreviation">Abbreviation</label>
+                <input
+                  type="text"
+                  id="teamAbbreviation"
+                  name="teamAbbreviation"
+                  value={formData.teamAbbreviation}
+                  onChange={handleChange}
+                  placeholder="e.g., OWSC"
+                  maxLength="10"
+                />
+              </div>
+            </div>
+
+            <div className="form-divider">
+              <span>Your Account</span>
+            </div>
+
             <div className="form-row">
               <div className="form-group">
                 <label htmlFor="firstName">First Name *</label>
@@ -162,19 +180,6 @@ export default function Register() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="address">Address</label>
-              <input
-                type="text"
-                id="address"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                placeholder="e.g., 123 Main St, Anytown, ST 12345"
-                autoComplete="street-address"
-              />
-            </div>
-
-            <div className="form-group">
               <label htmlFor="username">Username *</label>
               <input
                 type="text"
@@ -221,62 +226,17 @@ export default function Register() {
               </div>
             </div>
 
-            <div className="form-divider">
-              <span>Swim Team Information (Optional)</span>
-            </div>
-
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="teamName">Team Name</label>
-                <input
-                  type="text"
-                  id="teamName"
-                  name="teamName"
-                  value={formData.teamName}
-                  onChange={handleChange}
-                  placeholder="e.g., Ocean Waves SC"
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="teamAbbreviation">Abbreviation</label>
-                <input
-                  type="text"
-                  id="teamAbbreviation"
-                  name="teamAbbreviation"
-                  value={formData.teamAbbreviation}
-                  onChange={handleChange}
-                  placeholder="e.g., OWSC"
-                  maxLength="10"
-                />
-              </div>
-            </div>
-
-            <div className="form-divider">
-              <span>Practice Export Settings (Optional)</span>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="exportDirectory">Export Directory</label>
-              <input
-                type="text"
-                id="exportDirectory"
-                name="exportDirectory"
-                value={formData.exportDirectory}
-                onChange={handleChange}
-                placeholder="e.g., C:\\Users\\YourName\\Desktop\\Practices"
-              />
-              <small>Where practice files will be saved when you export</small>
-            </div>
-
             <button type="submit" className="register-btn" disabled={loading}>
-              {loading ? "Creating account..." : "Create Account"}
+              {loading ? "Creating team..." : "Create Team & Account"}
             </button>
           </form>
 
           <div className="register-footer">
             <p>
               Already have an account? <Link to="/login">Sign in</Link>
+            </p>
+            <p className="register-footer-note">
+              Joining an existing team? Ask your head coach to create your account.
             </p>
           </div>
         </div>

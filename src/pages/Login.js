@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { post } from "../api/client";
+import { useAuth, gateFor } from "../context/AuthContext";
 import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { setSession } = useAuth();
   const [formData, setFormData] = useState({
     emailOrUsername: "",
     password: "",
@@ -27,11 +29,10 @@ export default function Login() {
       const data = await post("/api/auth/login", formData);
 
       // Store token and user info
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      setSession(data);
 
       toast.success(`Welcome back, ${data.user.firstName}!`);
-      navigate("/home");
+      navigate(gateFor(data.user) || "/home");
     } catch (error) {
       console.error("Login error:", error);
       toast.error(error.message || "Login failed. Please try again.");
@@ -85,7 +86,10 @@ export default function Login() {
 
           <div className="login-footer">
             <p>
-              Don't have an account? <Link to="/register">Create account</Link>
+              New team? <Link to="/register">Create your team</Link>
+            </p>
+            <p className="login-footer-note">
+              Joining an existing team? Ask your head coach to create your account.
             </p>
           </div>
         </div>

@@ -1,6 +1,7 @@
 // src/pages/PracticeBuilder.js
 import React, { useState, useMemo, useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import toast from "react-hot-toast";
 import "./PracticeBuilder.css";
 import { parseYardage } from "../utils/yardageParser";
@@ -98,6 +99,7 @@ function findWarmupIndex(sections) {
 
 function PracticeBuilder() {
   const location = useLocation();
+  const { can } = useAuth();
   const incomingState = location.state || {};
   const editMode = incomingState.mode === "edit";
   const templateMode = incomingState.mode === "template";
@@ -144,6 +146,7 @@ function PracticeBuilder() {
   const [config, setConfig] = useState(null);
   const [seasons, setSeasons] = useState([]);
   const [rosterOptions, setRosterOptions] = useState([]);
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [selectedRosters, setSelectedRosters] = useState([]);
   const [startTime, setStartTime] = useState("06:00");
   // default to SCM
@@ -170,12 +173,10 @@ function PracticeBuilder() {
         // Load config
         const cfg = await getConfig();
         setConfig(cfg || {});
-        // Roster options from config
-        const rosters =
-          Array.isArray(cfg?.rosters) && cfg.rosters.length
-            ? cfg.rosters
-            : ["Yellow", "Blue", "White", "Bronze", "Silver", "Gold/Platinum"];
+        // Roster options from the team's roster groups
+        const rosters = Array.isArray(cfg?.rosters) ? cfg.rosters : [];
         setRosterOptions(rosters);
+        setConfigLoaded(true);
 
         // Load acronyms config
         const acronyms = await getAcronyms();
@@ -186,12 +187,10 @@ function PracticeBuilder() {
           ? cfg.defaultRoster
           : rosters[0];
 
-        setSelectedRosters([initial]);
+        setSelectedRosters(initial ? [initial] : []);
       } catch (e) {
         console.error("Failed to load config", e);
-        const fallback = ["Yellow", "Blue", "White", "Bronze", "Silver", "Gold/Platinum"];
-        setRosterOptions(fallback);
-        if (selectedRosters.length === 0) setSelectedRosters([fallback[0]]);
+        toast.error("Failed to load team roster groups");
       }
 
       // Load seasons config
@@ -847,6 +846,15 @@ function PracticeBuilder() {
     <div className="builder-page">
       <div className="app-container">
         <h1 className="header">Practice Builder</h1>
+
+        {configLoaded && rosterOptions.length === 0 && (
+          <div className="setup-banner">
+            Your team has no roster groups yet, so practices can't be saved.{" "}
+            {can("manageTeam")
+              ? <Link to="/home/config/rosters">Set up roster groups →</Link>
+              : "Ask your head coach to add roster groups."}
+          </div>
+        )}
 
         {/* Toolbar (top bar) */}
         <div className="toolbar">

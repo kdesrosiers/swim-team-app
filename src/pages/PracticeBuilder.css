@@ -753,3 +753,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Shown when the team has no roster groups yet */
+.setup-banner {
+  margin: 0 0 var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--warning);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: #fffbeb;
+  color: var(--gray-800);
+  font-size: 0.9375rem;
+}
+
+.setup-banner a {
+  color: var(--primary);
+  font-weight: 600;
+}

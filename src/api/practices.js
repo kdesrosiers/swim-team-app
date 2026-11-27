@@ -1,6 +1,4 @@
-import { get, post, put, del, authHeaders } from "./client";
-
-const API_BASE = process.env.REACT_APP_API_URL || "http://localhost:5000";
+import { get, post, put, del, authHeaders, API_BASE } from "./client";
 
 export async function exportPracticeDocx(payload, fallbackFilename = "practice-export.docx") {
   const res = await fetch(`${API_BASE}/api/export/docx`, {

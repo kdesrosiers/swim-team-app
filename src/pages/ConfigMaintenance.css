@@ -657,3 +657,108 @@
 .time-input-sm::placeholder {
   color: var(--gray-400);
 }
+
+/* ── Roster group editor ─────────────────────────────────────────── */
+.roster-group-editor .add-roster-row {
+  margin-bottom: var(--space-md);
+}
+
+.roster-group-editor .roster-header {
+  gap: var(--space-sm);
+}
+
+/* Header-only cards (no warmup field) */
+.roster-card--compact {
+  padding: var(--space-md) var(--space-lg);
+  margin-bottom: var(--space-sm);
+}
+
+.roster-card--compact .roster-header {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.roster-color-input {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.roster-mini-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--gray-700);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.roster-mini-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.roster-mini-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.default-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.roster-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-lg);
+}
+
+.roster-suggestions-label {
+  font-size: 0.8125rem;
+  color: var(--gray-600);
+  margin-right: var(--space-xs);
+}
+
+.suggestion-chip {
+  padding: 4px 12px;
+  border: 1px dashed var(--primary-light);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.suggestion-chip:hover:not(:disabled) {
+  background: var(--primary);
+  border-style: solid;
+  color: white;
+}
+
+@media (max-width: 640px) {
+  .roster-group-editor .roster-header {
+    flex-wrap: wrap;
+  }
+  .add-roster-input {
+    width: auto;
+    flex: 1;
+  }
+}

@@ -65,6 +65,16 @@
   font-size: 1rem;
 }
 
+.settings-link {
+  margin: 1.25rem 0 0;
+}
+
+.settings-link a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .settings-form {
   margin-top: 2rem;
 }

@@ -105,6 +105,12 @@
   margin: 0;
 }
 
+.login-footer .login-footer-note {
+  margin-top: var(--space-sm);
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
 .login-footer a {
   color: var(--primary);
   text-decoration: none;

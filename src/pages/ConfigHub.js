@@ -8,9 +8,17 @@ function ConfigHub() {
 
   const configOptions = [
     {
+      id: "team",
+      title: "Team & Coaches",
+      description: "Team details, coach accounts and roles",
+      icon: "🏊",
+      path: "/home/team",
+      color: "#8b5cf6",
+    },
+    {
       id: "rosters",
       title: "Roster Configuration",
-      description: "Manage rosters, warmups, and practice schedules",
+      description: "Manage roster groups, default warmups, and defaults",
       icon: "👥",
       path: "/home/config/rosters",
       color: "#3b82f6",
@@ -18,7 +26,7 @@ function ConfigHub() {
     {
       id: "seasons",
       title: "Seasons Management",
-      description: "Configure swim seasons with start and end dates",
+      description: "Season dates and weekly practice schedules per group",
       icon: "📅",
       path: "/home/config/seasons",
       color: "#10b981",

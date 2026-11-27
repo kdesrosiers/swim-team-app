@@ -2,6 +2,92 @@
 import mongoose from "mongoose";
 
 /**
+ * Team — the tenant boundary. Every team-owned document carries a teamId.
+ */
+const TeamSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, "Team name is required"],
+      trim: true,
+      maxlength: [200, "Team name must be less than 200 characters"],
+    },
+    abbreviation: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: [10, "Team abbreviation must be less than 10 characters"],
+    },
+    settings: {
+      defaultRosterGroup: { type: mongoose.Schema.Types.ObjectId, ref: "RosterGroup", default: null },
+      defaultPool: { type: String, enum: ["SCY", "SCM", "LCM"], default: "SCM" },
+    },
+    // Stroke/style acronym dictionary used by the stats parser
+    acronyms: {
+      strokes: { type: Map, of: [String], default: {} },
+      styles: { type: Map, of: [String], default: {} },
+    },
+    onboarding: {
+      completed: { type: Boolean, default: false },
+      step: { type: String, default: "basics" },
+    },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+export const Team = mongoose.model("Team", TeamSchema);
+
+/**
+ * Season — date range plus a weekly practice schedule per roster group.
+ */
+const DAY_TIME = {
+  type: String,
+  default: "OFF",
+  validate: {
+    validator: (v) => v === "OFF" || /^\d{1,2}:\d{2}$/.test(v),
+    message: (props) => `${props.value} must be "HH:MM" or "OFF"`,
+  },
+};
+
+const SeasonScheduleSchema = new mongoose.Schema(
+  {
+    rosterGroup: { type: mongoose.Schema.Types.ObjectId, ref: "RosterGroup", required: true },
+    // null = fall back to the team's default pool
+    pool: { type: String, enum: ["SCY", "SCM", "LCM", null], default: null },
+    Mon: DAY_TIME, Tue: DAY_TIME, Wed: DAY_TIME, Thu: DAY_TIME,
+    Fri: DAY_TIME, Sat: DAY_TIME, Sun: DAY_TIME,
+  },
+  { _id: false }
+);
+
+const YMD = {
+  type: String,
+  required: true,
+  validate: {
+    validator: (v) => /^\d{4}-\d{2}-\d{2}$/.test(v),
+    message: (props) => `${props.value} is not a valid date format (YYYY-MM-DD)!`,
+  },
+};
+
+const SeasonSchema = new mongoose.Schema(
+  {
+    teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team", required: true, index: true },
+    title: {
+      type: String,
+      required: [true, "Season title is required"],
+      trim: true,
+      maxlength: [100, "Season title must be less than 100 characters"],
+    },
+    startDate: YMD,
+    endDate: YMD,
+    schedule: { type: [SeasonScheduleSchema], default: [] },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+export const Season = mongoose.model("Season", SeasonSchema);
+
+/**
  * Mongoose schemas with validation for swim team practices
  *
  * Validation rules:
@@ -144,6 +230,12 @@ const SectionSchema = new mongoose.Schema(
 /** A saved practice */
 const PracticeSchema = new mongoose.Schema(
   {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+    },
+    // Author of the practice (any coach on the team may edit it)
     userId: {
       type: String,
       required: true,
@@ -243,9 +335,10 @@ const PracticeSchema = new mongoose.Schema(
       default: "",
       maxlength: [5000, "Notes must be less than 5000 characters"],
     },
-    isFavorite: {
-      type: Boolean,
-      default: false,
+    // Per-user favorites (user ids)
+    favoritedBy: {
+      type: [String],
+      default: [],
     },
 
     createdAt: { type: Date, default: Date.now },
@@ -257,7 +350,8 @@ const PracticeSchema = new mongoose.Schema(
 // Keep either inline `index: true` on fields above OR these schema.index() calls,
 // but don't duplicate both in different files.
 
-PracticeSchema.index({ date: 1, roster: 1 });  // for library filtering/sorting
+PracticeSchema.index({ teamId: 1, date: -1 });   // for library listing/sorting
+PracticeSchema.index({ teamId: 1, roster: 1 });  // for library filtering
 // userId already has inline index: true above
 
 // Export as a named export `Practice`
@@ -363,22 +457,22 @@ const UserSchema = new mongoose.Schema(
         country: { type: String, default: "US" },
       },
     },
-    swimTeam: {
-      name: {
-        type: String,
-        trim: true,
-        maxlength: [200, "Team name must be less than 200 characters"],
-      },
-      abbreviation: {
-        type: String,
-        trim: true,
-        uppercase: true,
-        maxlength: [10, "Team abbreviation must be less than 10 characters"],
-      },
-      teamId: {
-        type: String,
-        trim: true,
-      },
+    // Team membership (one team per user)
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      default: null,
+      index: true,
+    },
+    role: {
+      type: String,
+      enum: ["head_coach", "assistant", "viewer"],
+      default: "assistant",
+    },
+    // Set when a head coach creates the account with a temporary password
+    mustChangePassword: {
+      type: Boolean,
+      default: false,
     },
     exportDirectory: {
       type: String,
@@ -417,6 +511,10 @@ export const User = mongoose.model("User", UserSchema);
  */
 const FeedbackSchema = new mongoose.Schema(
   {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+    },
     userId: {
       type: String,
       trim: true,
@@ -460,9 +558,14 @@ export const Feedback = mongoose.model("Feedback", FeedbackSchema);
  */
 const RosterGroupSchema = new mongoose.Schema(
   {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+    },
+    // Creator (informational only; access is scoped by teamId)
     userId: {
       type: String,
-      required: true,
       trim: true,
       maxlength: [100, "User ID must be less than 100 characters"],
     },
@@ -486,6 +589,12 @@ const RosterGroupSchema = new mongoose.Schema(
       trim: true,
       maxlength: [7, "Color must be a valid hex code"],
     },
+    // Default warmup text pre-filled in the Practice Builder
+    warmup: {
+      type: String,
+      default: "",
+      maxlength: [5000, "Warmup must be less than 5000 characters"],
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -495,7 +604,11 @@ const RosterGroupSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-RosterGroupSchema.index({ userId: 1 });
+// Partial so legacy (pre-migration) groups without a teamId don't collide
+RosterGroupSchema.index(
+  { teamId: 1, name: 1 },
+  { unique: true, partialFilterExpression: { teamId: { $type: "objectId" } } }
+);
 
 export const RosterGroup = mongoose.model("RosterGroup", RosterGroupSchema);
 
@@ -504,9 +617,13 @@ export const RosterGroup = mongoose.model("RosterGroup", RosterGroupSchema);
  */
 const LocationSchema = new mongoose.Schema(
   {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+    },
     userId: {
       type: String,
-      required: true,
       trim: true,
       maxlength: [100, "User ID must be less than 100 characters"],
     },
@@ -540,7 +657,7 @@ const LocationSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-LocationSchema.index({ userId: 1 });
+LocationSchema.index({ teamId: 1 });
 
 export const Location = mongoose.model("Location", LocationSchema);
 
@@ -565,8 +682,9 @@ const BestTimeSubSchema = new mongoose.Schema(
  */
 const SwimmerSchema = new mongoose.Schema(
   {
-    userId: { type: String, required: true, index: true, trim: true },
-    firstName:      { type: String, required: true, trim: true },
+    teamId: { type: mongoose.Schema.Types.ObjectId, ref: "Team", required: true },
+    userId: { type: String, trim: true }, // creator
+    firstName:     { type: String, required: true, trim: true },
     lastName:       { type: String, required: true, trim: true },
     dob:            { type: Date, required: true },
     gender:         { type: String, enum: ["Male", "Female", "Non-binary", "Prefer not to say"] },
@@ -586,9 +704,9 @@ const SwimmerSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false }
 );
 
-SwimmerSchema.index({ userId: 1, lastName: 1, firstName: 1 });
-SwimmerSchema.index({ userId: 1, group: 1 });
-SwimmerSchema.index({ userId: 1, active: 1 });
+SwimmerSchema.index({ teamId: 1, lastName: 1, firstName: 1 });
+SwimmerSchema.index({ teamId: 1, group: 1 });
+SwimmerSchema.index({ teamId: 1, active: 1 });
 
 export const Swimmer = mongoose.model("Swimmer", SwimmerSchema);
 
@@ -630,10 +748,13 @@ const CutEntrySchema = new mongoose.Schema(
 
 const TimeStandardsSetSchema = new mongoose.Schema(
   {
+    teamId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Team",
+      required: true,
+    },
     userId: {
       type: String,
-      required: true,
-      index: true,
       trim: true,
       maxlength: 100,
     },
@@ -653,7 +774,7 @@ const TimeStandardsSetSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-TimeStandardsSetSchema.index({ userId: 1, name: 1 });
+TimeStandardsSetSchema.index({ teamId: 1, name: 1 });
 
 TimeStandardsSetSchema.pre("save", function (next) {
   this.updatedAt = Date.now();

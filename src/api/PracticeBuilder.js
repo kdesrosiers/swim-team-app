@@ -66,8 +66,8 @@ export async function handleSavePractice({
     timeSeconds: Number.isFinite(totalTimeSec) ? totalTimeSec : 0,
   };
 
-  // createPractice handles POST /api/practices; headers (x-user-id / admin key)
-  // should be set in your shared client or per-request as needed.
+  // createPractice handles POST /api/practices; the server assigns the team
+  // and author from the signed-in user's JWT.
   const saved = await createPractice(
     {
       title,
@@ -80,8 +80,6 @@ export async function handleSavePractice({
       stats: stats || undefined, // Include stats if provided
       startTime, // Include start time
     },
-    // optional per-request headers if your client doesn't inject them globally:
-    // { "x-user-id": userId }
   );
 
   return saved;
