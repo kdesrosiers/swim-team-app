@@ -3,6 +3,36 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './Home.css';
 
+// Feature tiles; ones whose page the user's role can't open are hidden
+const FEATURES = [
+  {
+    to: '/home/builder',
+    capability: 'editPractices',
+    icon: '📝',
+    title: 'Practice Builder',
+    description:
+      'Create custom practice plans with drag-and-drop sections. ' +
+      'Live yardage and time calculations help you plan the perfect workout.',
+  },
+  {
+    to: '/home/practices',
+    icon: '📚',
+    title: 'Practice Library',
+    description:
+      'Browse and search your saved practices by roster and date. ' +
+      'Quickly preview and reuse your best training sessions.',
+  },
+  {
+    to: '/home/config',
+    capability: 'manageTeam',
+    icon: '⚙️',
+    title: 'Configuration',
+    description:
+      'Manage rosters, set default warmups, and configure practice schedules. ' +
+      "Customize the app to match your team's needs.",
+  },
+];
+
 export default function Home() {
   const { team, can } = useAuth();
   return (
@@ -16,32 +46,13 @@ export default function Home() {
       </div>
 
       <div className="home-features">
-        <div className="feature-card">
-          <div className="feature-icon">📝</div>
-          <h3>Practice Builder</h3>
-          <p>
-            Create custom practice plans with drag-and-drop sections.
-            Live yardage and time calculations help you plan the perfect workout.
-          </p>
-        </div>
-
-        <div className="feature-card">
-          <div className="feature-icon">📚</div>
-          <h3>Practice Library</h3>
-          <p>
-            Browse and search your saved practices by roster and date.
-            Quickly preview and reuse your best training sessions.
-          </p>
-        </div>
-
-        <div className="feature-card">
-          <div className="feature-icon">⚙️</div>
-          <h3>Configuration</h3>
-          <p>
-            Manage rosters, set default warmups, and configure practice schedules.
-            Customize the app to match your team's needs.
-          </p>
-        </div>
+        {FEATURES.filter((f) => !f.capability || can(f.capability)).map((f) => (
+          <Link key={f.to} to={f.to} className="feature-card">
+            <div className="feature-icon">{f.icon}</div>
+            <h3>{f.title}</h3>
+            <p>{f.description}</p>
+          </Link>
+        ))}
       </div>
 
       <div className="home-cta">
