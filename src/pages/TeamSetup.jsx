@@ -347,7 +347,7 @@ export default function TeamSetup() {
               <h2>Roster groups</h2>
               <p className="setup-intro">
                 Add the training groups on your team. Practices, schedules and swimmers are organized by group.
-                The default group is preselected in the Practice Builder.
+                The team default is preselected in the Practice Builder; each coach can also pick their own default in Settings.
               </p>
               <RosterGroupEditor
                 groups={groups}

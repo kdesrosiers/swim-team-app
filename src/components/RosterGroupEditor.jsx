@@ -185,10 +185,10 @@ export default function RosterGroupEditor({
               />
               {onDefaultChange && (
                 isDefault ? (
-                  <span className="default-badge">Default</span>
+                  <span className="default-badge">Team default</span>
                 ) : (
                   <button className="roster-mini-btn" onClick={() => onDefaultChange(group._id)}>
-                    Make default
+                    Make team default
                   </button>
                 )
               )}

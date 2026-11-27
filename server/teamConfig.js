@@ -50,8 +50,10 @@ function scheduleByName(season, groupNameById) {
  * { rosters, defaultRoster, defaultPool, warmups, practiceSchedule }
  * practiceSchedule is the schedule of the season covering today (if any),
  * which preserves the library's "guess practice time" behavior.
+ * defaultRoster resolves per caller: their own default group if it is still
+ * an active group on the team, else the team default.
  */
-export async function buildConfig(teamId) {
+export async function buildConfig(teamId, userDefaultGroupId = null) {
   const [team, groups, current] = await Promise.all([
     Team.findById(teamId),
     listGroups(teamId).where({ isActive: { $ne: false } }),
@@ -59,13 +61,14 @@ export async function buildConfig(teamId) {
   ]);
 
   const groupNameById = new Map(groups.map((g) => [String(g._id), g.name]));
-  const defaultGroupId = team?.settings?.defaultRosterGroup;
+  const teamDefaultId = team?.settings?.defaultRosterGroup;
+  const nameOf = (id) => (id ? groupNameById.get(String(id)) || "" : "");
   const warmups = {};
   for (const g of groups) warmups[g.name] = g.warmup || "";
 
   return {
     rosters: groups.map((g) => g.name),
-    defaultRoster: defaultGroupId ? groupNameById.get(String(defaultGroupId)) || "" : "",
+    defaultRoster: nameOf(userDefaultGroupId) || nameOf(teamDefaultId),
     defaultPool: team?.settings?.defaultPool || "SCM",
     warmups,
     practiceSchedule: current ? scheduleByName(current, groupNameById) : {},

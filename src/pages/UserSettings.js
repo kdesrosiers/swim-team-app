@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import { updateMe, ROLE_LABELS } from "../api/team";
+import { updateMe, getTeam, ROLE_LABELS } from "../api/team";
+import { listRosterGroups } from "../api/swimmers";
 import { useAuth } from "../context/AuthContext";
 import "./UserSettings.css";
 
@@ -9,8 +10,24 @@ export default function UserSettings() {
   const { user, setSession } = useAuth();
   const [formData, setFormData] = useState({
     exportDirectory: user?.exportDirectory || "",
+    defaultRosterGroup: user?.defaultRosterGroup || "",
   });
   const [saving, setSaving] = useState(false);
+  const [groups, setGroups] = useState([]);
+  const [teamDefaultName, setTeamDefaultName] = useState("");
+
+  // Roster groups for the personal default picker
+  useEffect(() => {
+    if (!user?.team) return;
+    Promise.all([listRosterGroups(), getTeam()])
+      .then(([g, t]) => {
+        const active = g.filter((x) => x.isActive !== false);
+        setGroups(active);
+        const teamDefault = active.find((x) => x._id === t.settings?.defaultRosterGroup);
+        setTeamDefaultName(teamDefault?.name || "");
+      })
+      .catch(() => toast.error("Failed to load roster groups"));
+  }, [user?.team]);
 
   const handleChange = (e) => {
     setFormData({
@@ -32,6 +49,7 @@ export default function UserSettings() {
     try {
       const updatedUser = await updateMe({
         exportDirectory: formData.exportDirectory,
+        ...(user.team ? { defaultRosterGroup: formData.defaultRosterGroup || null } : {}),
       });
       setSession({ user: updatedUser });
 
@@ -88,6 +106,32 @@ export default function UserSettings() {
           </div>
 
           <form onSubmit={handleSubmit} className="settings-form">
+            {user.team && (
+              <div className="settings-section">
+                <h2>Practice Defaults</h2>
+                <div className="form-group">
+                  <label htmlFor="defaultRosterGroup">My Default Roster Group</label>
+                  <select
+                    id="defaultRosterGroup"
+                    name="defaultRosterGroup"
+                    value={formData.defaultRosterGroup}
+                    onChange={handleChange}
+                  >
+                    <option value="">
+                      {teamDefaultName ? `Use team default (${teamDefaultName})` : "Use team default"}
+                    </option>
+                    {groups.map((g) => (
+                      <option key={g._id} value={g._id}>{g.name}</option>
+                    ))}
+                  </select>
+                  <small>
+                    Preselected for you in the Practice Builder and Practice Library.
+                    Other coaches keep their own default.
+                  </small>
+                </div>
+              </div>
+            )}
+
             <div className="settings-section">
               <h2>Export Settings</h2>
               <div className="form-group">

@@ -123,7 +123,7 @@ export function requirePermission(permission) {
 export async function loadMember(req, res, next) {
   try {
     const member = await User.findById(req.user.userId)
-      .select("teamId role isActive isAdmin mustChangePassword firstName lastName email");
+      .select("teamId role isActive isAdmin mustChangePassword firstName lastName email defaultRosterGroup");
     if (!member || !member.isActive) {
       return res.status(401).json({ error: "Account is not active" });
     }

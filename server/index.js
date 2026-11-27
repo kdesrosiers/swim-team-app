@@ -117,6 +117,7 @@ function userResponse(user, team) {
     permissions: user.permissions,
     lastLogin: user.lastLogin,
     role: user.teamId ? user.role : null,
+    defaultRosterGroup: user.defaultRosterGroup || null,
     mustChangePassword: !!user.mustChangePassword,
     team: teamSummary(team),
   };
@@ -303,26 +304,31 @@ app.post("/api/auth/change-password", async (req, res) => {
   }
 });
 
-// UPDATE own profile
+// UPDATE own profile (export directory, personal default roster group)
 app.put("/api/users/me", async (req, res) => {
   try {
-    const { exportDirectory } = req.body;
-
-    const user = await User.findByIdAndUpdate(
-      req.user.userId,
-      { exportDirectory },
-      { new: true, runValidators: true }
-    );
-
+    const user = await User.findById(req.user.userId);
     if (!user) {
       return res.status(404).json({ error: "User not found" });
     }
 
+    if ("exportDirectory" in req.body) user.exportDirectory = req.body.exportDirectory;
+
+    if ("defaultRosterGroup" in req.body) {
+      const groupId = req.body.defaultRosterGroup || null;
+      if (groupId) {
+        // Must be an active group on the user's own team
+        const ok = user.teamId && await RosterGroup.exists({ _id: groupId, teamId: user.teamId, isActive: { $ne: false } });
+        if (!ok) return res.status(400).json({ error: "Roster group not found on your team" });
+      }
+      user.defaultRosterGroup = groupId;
+    }
+
+    await user.save();
     const team = user.teamId ? await Team.findById(user.teamId) : null;
     res.json(userResponse(user, team));
   } catch (error) {
-    console.error("Error updating user:", error);
-    res.status(500).json({ error: "Failed to update user", detail: String(error?.message || error) });
+    sendError(res, error, "Failed to update user");
   }
 });
 
@@ -341,6 +347,7 @@ app.post("/api/teams", async (req, res) => {
     const team = await createTeam({ name: name.trim(), abbreviation });
     user.teamId = team._id;
     user.role = "head_coach";
+    user.defaultRosterGroup = null;
     await user.save();
 
     res.status(201).json({ user: userResponse(user, team), token: generateToken(user) });
@@ -487,6 +494,7 @@ app.delete("/api/team/members/:id", requireRole("head_coach"), async (req, res) 
     }
 
     member.teamId = null;
+    member.defaultRosterGroup = null;
     member.isActive = false;
     await member.save();
     res.json({ message: "Member removed" });
@@ -640,7 +648,7 @@ app.post("/api/export/docx", async (req, res) => {
 // Roster groups are edited through /api/roster-groups.
 app.get("/api/config", async (req, res) => {
   try {
-    res.json(await buildConfig(req.teamId));
+    res.json(await buildConfig(req.teamId, req.member.defaultRosterGroup));
   } catch (e) {
     sendError(res, e, "Failed to load config");
   }
@@ -880,6 +888,10 @@ app.delete("/api/roster-groups/:id", requireRole("head_coach"), async (req, res)
     await Team.updateOne(
       { _id: req.teamId, "settings.defaultRosterGroup": group._id },
       { $set: { "settings.defaultRosterGroup": null } }
+    );
+    await User.updateMany(
+      { teamId: req.teamId, defaultRosterGroup: group._id },
+      { $set: { defaultRosterGroup: null } }
     );
     res.json({ message: "Roster group deleted successfully" });
   } catch (e) {

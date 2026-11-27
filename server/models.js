@@ -469,6 +469,12 @@ const UserSchema = new mongoose.Schema(
       enum: ["head_coach", "assistant", "viewer"],
       default: "assistant",
     },
+    // This user's own preselected roster group (overrides the team default)
+    defaultRosterGroup: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "RosterGroup",
+      default: null,
+    },
     // Set when a head coach creates the account with a temporary password
     mustChangePassword: {
       type: Boolean,

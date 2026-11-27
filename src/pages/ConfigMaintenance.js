@@ -87,7 +87,10 @@ function ConfigMaintenance() {
 
         {/* Default Roster */}
         <section className="config-section">
-          <h2>Default Roster</h2>
+          <h2>Team Default Roster</h2>
+          <p style={{ fontSize: "0.85rem", color: "#6b7280", marginBottom: "8px" }}>
+            Preselected for coaches who haven't chosen their own default in Settings.
+          </p>
           <select
             className="default-roster-select"
             value={team?.settings?.defaultRosterGroup || ""}
