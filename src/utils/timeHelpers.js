@@ -50,6 +50,44 @@ export function parseTimeToSeconds(str) {
 }
 
 /**
+ * Parse a swim time string to seconds, keeping hundredths.
+ * Accepts: "1:52.34", "52.3", ":40", "1:05:30" (h:mm:ss), or plain "90".
+ * Unlike parseTimeToSeconds (whole seconds, used by the Practice Builder),
+ * this keeps fractional seconds. Never throws.
+ * @param {string} str - Time string to parse
+ * @returns {number|null} - Seconds or null if invalid
+ */
+export function parseSwimTime(str) {
+  if (str == null) return null;
+  const s = String(str).trim();
+  if (!s) return null;
+
+  const parts = s.split(":");
+  if (parts.length > 3) return null;
+
+  // Only the last part may have a decimal; leading parts are whole numbers
+  // (the first may be empty, as in ":40").
+  const last = parts[parts.length - 1];
+  if (!/^\d+(\.\d+)?$|^\.\d+$/.test(last)) return null;
+  const leading = parts.slice(0, -1);
+  if (!leading.every((p, i) => /^\d+$/.test(p) || (i === 0 && p === ""))) return null;
+
+  const sec = parseFloat(last);
+  if (parts.length === 1) return sec;
+  if (sec >= 60) return null;
+
+  if (parts.length === 2) {
+    const m = parts[0] === "" ? 0 : parseInt(parts[0], 10);
+    return m * 60 + sec;
+  }
+
+  const h = parts[0] === "" ? 0 : parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (m >= 60) return null;
+  return h * 3600 + m * 60 + sec;
+}
+
+/**
  * Extract the first interval time from a line (e.g., "3x100 @ 1:30")
  * Handles multiple intervals like ":40/:45" by taking the first
  * @param {string} line - Line to parse

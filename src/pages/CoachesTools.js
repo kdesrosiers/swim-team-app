@@ -11,6 +11,14 @@ const tools = [
     path: "/home/coaches/time-standards",
     color: "#0ea5e9",
   },
+  {
+    id: "pace-calculator",
+    title: "Pace Calculator",
+    description: "Paces, lane send-offs, race splits and CSS training zones",
+    icon: "⏱️",
+    path: "/home/coaches/pace-calculator",
+    color: "#0284c7",
+  },
 ];
 
 export default function CoachesTools() {
