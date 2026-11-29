@@ -19,6 +19,14 @@ const tools = [
     path: "/home/coaches/pace-calculator",
     color: "#0284c7",
   },
+  {
+    id: "stopwatch",
+    title: "Stopwatch",
+    description: "Time a whole lane lineup with staggered send-offs from one Start",
+    icon: "⏲️",
+    path: "/home/coaches/stopwatch",
+    color: "#0369a1",
+  },
 ];
 
 export default function CoachesTools() {

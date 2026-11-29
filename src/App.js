@@ -16,6 +16,7 @@ import UserSettings from './pages/UserSettings';
 import CoachesTools from './pages/CoachesTools';
 import TimeStandards from './pages/TimeStandards';
 import PaceCalculator from './pages/PaceCalculator';
+import Stopwatch from './pages/Stopwatch';
 import TeamSettings from './pages/TeamSettings';
 import TeamSetup from './pages/TeamSetup';
 import ChangePassword from './pages/ChangePassword';
@@ -97,6 +98,7 @@ function App() {
                 <Route path="coaches" element={<ProtectedRoute capability="coachTools" element={<CoachesTools />} />} />
                 <Route path="coaches/time-standards" element={<ProtectedRoute capability="coachTools" element={<TimeStandards />} />} />
                 <Route path="coaches/pace-calculator" element={<ProtectedRoute capability="coachTools" element={<PaceCalculator />} />} />
+                <Route path="coaches/stopwatch" element={<ProtectedRoute capability="coachTools" element={<Stopwatch />} />} />
               </Route>
 
               {/* Catch-all */}
