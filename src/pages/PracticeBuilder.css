@@ -286,6 +286,8 @@
   cursor: grab;
   transition: all 0.2s;
   flex-shrink: 0;
+  /* Let touch drags on the handle move the section instead of scrolling */
+  touch-action: none;
 }
 
 .drag-handle:hover {

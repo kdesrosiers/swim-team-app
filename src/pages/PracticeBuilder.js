@@ -1263,7 +1263,8 @@ function PracticeBuilder() {
 }
 
 function SortableSection({ section, onChange, onDelete, yardage, timeSec }) {
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: section.id });
+  // Drag listeners go on the handle only, so selecting text in the inputs never moves the section
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({ id: section.id });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -1273,8 +1274,8 @@ function SortableSection({ section, onChange, onDelete, yardage, timeSec }) {
   return (
     <div ref={setNodeRef} style={style} className="practice-section">
       {section.type === "break" ? (
-        <div className="break-inline" {...attributes} {...listeners}>
-          <button className="drag-handle" aria-label="Drag section" {...attributes} {...listeners}>
+        <div className="break-inline">
+          <button type="button" className="drag-handle" aria-label="Drag section" ref={setActivatorNodeRef} {...attributes} {...listeners}>
             <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
@@ -1302,8 +1303,8 @@ function SortableSection({ section, onChange, onDelete, yardage, timeSec }) {
         </div>
       ) : (
         <>
-          <div className="section-header" {...attributes} {...listeners}>
-            <button className="drag-handle" aria-label="Drag section">
+          <div className="section-header">
+            <button type="button" className="drag-handle" aria-label="Drag section" ref={setActivatorNodeRef} {...attributes} {...listeners}>
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>

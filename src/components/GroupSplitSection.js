@@ -20,6 +20,7 @@ export default function GroupSplitSection({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -99,7 +100,9 @@ export default function GroupSplitSection({
     >
       <div className="group-split-header">
         <button
+          type="button"
           className="drag-handle"
+          ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
         >
